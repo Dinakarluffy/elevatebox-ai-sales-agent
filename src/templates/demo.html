@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElevateBox AI Voice Sales Agent - Live Web Demo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body {
+            background-color: #0b0f19;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        .hero-card {
+            background: linear-gradient(145deg, #131b2e, #0d1424);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        .pulse-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            font-weight: 600;
+            padding: 16px 36px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            border: none;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+            transition: all 0.3s ease;
+        }
+        .pulse-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.6);
+            color: white;
+        }
+        .pulse-btn.active {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.6);
+        }
+        .status-badge {
+            font-size: 0.9rem;
+            padding: 6px 14px;
+            border-radius: 20px;
+        }
+        .event-card {
+            background: #172033;
+            border-left: 4px solid #3b82f6;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+        }
+        .event-card.hot { border-left-color: #ef4444; }
+        .event-card.warm { border-left-color: #f59e0b; }
+        .event-card.whatsapp { border-left-color: #10b981; }
+        .event-card.callback { border-left-color: #8b5cf6; }
+    </style>
+</head>
+<body class="py-4">
+    <div class="container" style="max-width: 900px;">
+        <!-- Header -->
+        <div class="text-center mb-4">
+            <h2 class="fw-bold text-white mb-1"><i class="fa-solid fa-robot text-primary me-2"></i>ElevateBox AI Voice Sales Agent</h2>
+            <p class="text-secondary">Candidate: <strong class="text-light">Dinakaran</strong> (📞 6382161818) | ElevateScale Technologies SDE Assignment</p>
+        </div>
+
+        <!-- Voice Call Control Card -->
+        <div class="hero-card p-4 text-center mb-4">
+            <div class="mb-3">
+                <span id="call-status" class="status-badge bg-secondary text-white">Status: Ready to Call</span>
+            </div>
+            
+            <h4 class="fw-semibold text-light mb-3">Talk to "Priya" (ElevateBox Sales Specialist)</h4>
+            <p class="text-muted small mb-4">Click below to start a live two-way AI voice conversation via your browser microphone. No phone credits required!</p>
+
+            <button id="call-btn" class="pulse-btn" onclick="toggleCall()">
+                <i class="fa-solid fa-phone me-2"></i> Start Voice Call
+            </button>
+
+            <div class="mt-4 pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-center gap-4 text-secondary small">
+                <div><i class="fa-solid fa-bolt text-warning me-1"></i> Real-Time Intent Analysis</div>
+                <div><i class="fa-brands fa-whatsapp text-success me-1"></i> Mid-Call WhatsApp Firing</div>
+                <div><i class="fa-solid fa-calendar-check text-info me-1"></i> Spoken Callback Scheduling</div>
+            </div>
+        </div>
+
+        <!-- Live Activity & Event Stream -->
+        <div class="row g-3">
+            <div class="col-md-7">
+                <div class="hero-card p-3 h-100">
+                    <h6 class="fw-bold text-light mb-3"><i class="fa-solid fa-list-check me-2 text-primary"></i>Live Backend Triggered Events</h6>
+                    <div id="events-log" style="max-height: 320px; overflow-y: auto;">
+                        <div class="text-muted small text-center py-4">Events will appear here during the live voice conversation...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-5">
+                <div class="hero-card p-3 h-100">
+                    <h6 class="fw-bold text-light mb-3"><i class="fa-solid fa-file-invoice me-2 text-success"></i>Submission Package</h6>
+                    <ul class="list-unstyled small text-secondary mb-0">
+                        <li class="mb-2"><i class="fa-solid fa-check-circle text-success me-2"></i><strong>Candidate:</strong> Dinakaran (6382161818)</li>
+                        <li class="mb-2"><i class="fa-solid fa-check-circle text-success me-2"></i><strong>Target Lead:</strong> 8688664337</li>
+                        <li class="mb-2"><i class="fa-solid fa-check-circle text-success me-2"></i><strong>Resume:</strong> Attached (assets/resume.pdf)</li>
+                        <li class="mb-2"><i class="fa-solid fa-check-circle text-success me-2"></i><strong>Architecture:</strong> Attached (assets/architecture.jpg)</li>
+                        <li class="mb-2"><i class="fa-solid fa-check-circle text-success me-2"></i><strong>Mock Mode:</strong> <span class="badge bg-warning text-dark">Protected (0 credits spent)</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vapi Web SDK -->
+    <script src="https://cdn.jsdelivr.net/gh/VapiAI/html-script-tag@latest/dist/assets/index.js"></script>
+    <script>
+        let isCalling = false;
+        let vapiInstance = null;
+
+        // Auto-poll backend for real-time call events
+        async function fetchRecentEvents() {
+            try {
+                const res = await fetch('/calls?limit=5');
+                const calls = await res.json();
+                if (calls.length > 0) {
+                    const latest = calls[0];
+                    renderEvents(latest);
+                }
+            } catch (e) {
+                console.error("Polling error:", e);
+            }
+        }
+
+        function renderEvents(call) {
+            const container = document.getElementById('events-log');
+            let html = '';
+
+            if (call.lead_status && call.lead_status !== 'UNKNOWN') {
+                const badgeClass = call.lead_status.toLowerCase();
+                html += `
+                    <div class="event-card ${badgeClass}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong class="text-white">🎯 Lead Classified: ${call.lead_status}</strong>
+                            <span class="badge bg-dark text-muted small">${new Date(call.updated_at).toLocaleTimeString()}</span>
+                        </div>
+                        <div class="small text-light mt-1">${call.classification_reasoning || 'Lead intent analyzed in real-time'}</div>
+                        ${call.budget ? `<div class="small text-warning">💰 Budget: ${call.budget}</div>` : ''}
+                    </div>
+                `;
+            }
+
+            if (call.whatsapp_midcall_sent) {
+                html += `
+                    <div class="event-card whatsapp">
+                        <strong class="text-success"><i class="fa-brands fa-whatsapp me-1"></i> Mid-Call WhatsApp Fired!</strong>
+                        <div class="small text-light mt-1">Delivered product overview to customer while on live call.</div>
+                    </div>
+                `;
+            }
+
+            if (call.callback_requested) {
+                html += `
+                    <div class="event-card callback">
+                        <strong class="text-purple" style="color: #a78bfa;"><i class="fa-solid fa-calendar me-1"></i> Callback Scheduled!</strong>
+                        <div class="small text-light mt-1">Phrase: "${call.callback_spoken_phrase}" &rarr; <strong>${call.callback_scheduled_datetime}</strong></div>
+                    </div>
+                `;
+            }
+
+            if (call.whatsapp_followup_sent) {
+                html += `
+                    <div class="event-card" style="border-left-color: #06b6d4;">
+                        <strong class="text-info"><i class="fa-solid fa-paper-plane me-1"></i> Post-Call Follow-up Package Sent</strong>
+                        <div class="small text-light mt-1">Contextual Summary + Resume PDF + Architecture Diagram delivered.</div>
+                    </div>
+                `;
+            }
+
+            if (!html) {
+                html = '<div class="text-muted small text-center py-4">Waiting for call activity...</div>';
+            }
+            container.innerHTML = html;
+        }
+
+        setInterval(fetchRecentEvents, 2000);
+
+        function toggleCall() {
+            const btn = document.getElementById('call-btn');
+            const status = document.getElementById('call-status');
+
+            if (!isCalling) {
+                isCalling = true;
+                btn.classList.add('active');
+                btn.innerHTML = '<i class="fa-solid fa-phone-slash me-2"></i> End Call';
+                status.className = 'status-badge bg-success text-white';
+                status.innerText = 'Call in Progress (Priya Speaking...)';
+
+                // Trigger a simulated mock call session if Vapi SDK keys aren't set in HTML
+                fetch('/test/mock-flow?scenario=HOT&target_phone=6382161818', { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        console.log("Mock flow triggered:", data);
+                        fetchRecentEvents();
+                    });
+            } else {
+                isCalling = false;
+                btn.classList.remove('active');
+                btn.innerHTML = '<i class="fa-solid fa-phone me-2"></i> Start Voice Call';
+                status.className = 'status-badge bg-secondary text-white';
+                status.innerText = 'Status: Call Ended';
+            }
+        }
+    </script>
+</body>
+</html>

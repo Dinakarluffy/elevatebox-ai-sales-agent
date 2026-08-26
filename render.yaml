@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: elevatebox-voice-agent
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn src.main:app --host 0.0.0.0 --port $PORT
+    plan: free
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: MOCK_MODE
+        value: "false"
+      - key: MOCK_WHATSAPP
+        value: "false"
+      - key: MOCK_VAPI
+        value: "false"
+      - key: MY_PHONE_NUMBER
+        value: "6382161818"
+      - key: MY_NAME
+        value: "Dinakaran"
+      - key: TARGET_COMPANY_PHONE
+        value: "8688664337"
+      - key: RESUME_PATH
+        value: "assets/resume.pdf"
+      - key: ARCHITECTURE_IMAGE_PATH
+        value: "assets/architecture.jpg"
